@@ -32,6 +32,7 @@ export class UserEntity extends BaseEntity {
         required: false,
     })
     @Column({ nullable: true, type: 'text' })
+    @Exclude()
     twoFASecret: string;
 
     @ApiProperty({
@@ -45,6 +46,7 @@ export class UserEntity extends BaseEntity {
         description: "API key for accessing protected resources",
     })
     @Column({ type: 'text' })
+    @Exclude()
     apiKey: string;
 
     @ApiProperty({

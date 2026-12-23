@@ -1,14 +1,14 @@
-import { Module } from '@nestjs/common';
+import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthModule } from './modules/auth/auth.module';
 import { UserModule } from './modules/user/user.module';
 import { SharedModule } from './modules/shared/shared.module';
 import { AuthenticationGuard } from './modules/auth/guards/auth.guard';
-import { APP_GUARD, APP_FILTER } from '@nestjs/core';
+import { APP_GUARD, APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import configuration from '../config/configuration';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { typeOrmAsyncConfig } from 'src/database/data-source';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard, seconds } from '@nestjs/throttler';
 import { HttpExceptionFilter } from './common/exception/http-exception.filter';
 import { CommonModule } from './common/common.module';
 import * as Joi from 'joi';
@@ -59,7 +59,7 @@ import * as Joi from 'joi';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => [{
-        ttl: config.get('THROTTLE_TTL'),
+        ttl: seconds(config.get<number>('THROTTLE_TTL')),
         limit: config.get('THROTTLE_LIMIT'),
       }],
     }),
@@ -87,6 +87,11 @@ import * as Joi from 'joi';
     //   useClass: AuthenticationGuard,
     // },
 
+    // Applies @Exclude, which keeps passwords, keys and tokens out of responses
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ClassSerializerInterceptor,
+    },
     // Global Filters
     {
       provide: APP_FILTER,

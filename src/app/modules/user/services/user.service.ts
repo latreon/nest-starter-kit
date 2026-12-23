@@ -11,7 +11,7 @@ import { EncryptionService } from "../../../common/services/encryption.service";
 import { ConfigService } from "@nestjs/config";
 
 // Mock user for when database is disabled
-const MOCK_USER: UserEntity = {
+const MOCK_USER: UserEntity = Object.assign(new UserEntity(), {
     id: 1,
     userName: 'demo',
     email: 'demo@example.com',
@@ -23,7 +23,7 @@ const MOCK_USER: UserEntity = {
     refreshToken: null,
     createdAt: new Date(),
     updatedAt: new Date(),
-};
+});
 
 @Injectable()
 export class UserService {
@@ -73,14 +73,9 @@ export class UserService {
     async findAll(paginationDto: PaginationDto): Promise<{ items: UserEntity[], total: number, page: number, pageSize: number, totalPages: number }> {
         if (!this.databaseEnabled) {
             const { page = 1, pageSize = 10 } = paginationDto;
-            const mockUsersWithoutPassword = this.mockUsers.map(user => {
-                const { password, ...userWithoutPassword } = { ...user };
-                return userWithoutPassword as UserEntity;
-            });
-
             return {
-                items: mockUsersWithoutPassword,
-                total: mockUsersWithoutPassword.length,
+                items: this.mockUsers,
+                total: this.mockUsers.length,
                 page,
                 pageSize,
                 totalPages: 1
@@ -91,18 +86,12 @@ export class UserService {
             const { page = 1, pageSize = 10 } = paginationDto;
             const skip = (page - 1) * pageSize;
 
-            const [users, total] = await this.userRepository.findAndCount({
+            const [items, total] = await this.userRepository.findAndCount({
                 skip,
                 take: pageSize,
                 order: {
                     createdAt: 'DESC'
                 }
-            });
-
-            const items = users.map(user => {
-                const userCopy = { ...user };
-                delete userCopy.password;
-                return userCopy;
             });
 
             return {
@@ -169,8 +158,7 @@ export class UserService {
             if (!mockUser) {
                 throw new NotFoundException(`User with ID ${id} not found`);
             }
-            const { password, ...userWithoutPassword } = { ...mockUser };
-            return userWithoutPassword as UserEntity;
+            return Object.assign(new UserEntity(), mockUser, { password: undefined });
         }
 
         try {

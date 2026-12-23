@@ -10,11 +10,13 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
+import { instanceToPlain } from 'class-transformer';
 import { UserService } from '../services/user.service';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { SelfOrAdminGuard } from '../../auth/guards/self-or-admin.guard';
 import { GetUser } from '../../../common/decorators/get-user.decorator';
 import { UserEntity } from '../entities/user.entity';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
@@ -31,12 +33,14 @@ export class UserController {
         description: 'User has been successfully created',
     })
     @ApiResponse({ status: 400, description: 'Bad Request' })
-    create(@Body() createUserDto: CreateUserDto) {
-        return this.userService.create(createUserDto);
+    async create(@Body() createUserDto: CreateUserDto) {
+        const user = await this.userService.create(createUserDto);
+        // The only response with the API key, so the new owner can save it.
+        return { ...instanceToPlain(user), apiKey: user.apiKey };
     }
 
     @Get()
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, SelfOrAdminGuard)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Get all users' })
     @ApiResponse({
@@ -75,7 +79,7 @@ export class UserController {
     }
 
     @Get(':id')
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, SelfOrAdminGuard)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Get user by ID' })
     @ApiResponse({
@@ -88,7 +92,7 @@ export class UserController {
     }
 
     @Put(':id')
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, SelfOrAdminGuard)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Update user' })
     @ApiResponse({
@@ -103,7 +107,7 @@ export class UserController {
     }
 
     @Delete(':id')
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, SelfOrAdminGuard)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Delete user' })
     @ApiResponse({
